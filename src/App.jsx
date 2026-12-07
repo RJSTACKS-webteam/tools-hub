@@ -267,7 +267,70 @@ function App() {
   const [selectedEditorOption, setSelectedEditorOption] = useState(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showDirectory, setShowDirectory] = useState(false);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
+  const [installHint, setInstallHint] = useState("");
+  const [isStandalonePWA, setIsStandalonePWA] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return (
+      window.matchMedia?.("(display-mode: standalone)")?.matches ||
+      Boolean(window.navigator?.standalone)
+    );
+  });
   const categoryOriginRef = useRef("home");
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia?.("(display-mode: standalone)");
+    const handleDisplayModeChange = (event) => {
+      setIsStandalonePWA(event.matches);
+    };
+    mediaQuery?.addEventListener?.("change", handleDisplayModeChange);
+
+    const handleBeforeInstallPrompt = (event) => {
+      event.preventDefault();
+      setDeferredInstallPrompt(event);
+      setInstallHint("");
+    };
+
+    const handleAppInstalled = () => {
+      setDeferredInstallPrompt(null);
+      setInstallHint("Tools Hub is now installed on your device.");
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+
+    return () => {
+      mediaQuery?.removeEventListener?.("change", handleDisplayModeChange);
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
+  }, []);
+
+  const showWebAppPromo = !isNativeApp && !isStandalonePWA;
+
+  const handleInstallDesktopApp = async () => {
+    closeMenu();
+    if (deferredInstallPrompt) {
+      await deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === "accepted") {
+        setDeferredInstallPrompt(null);
+        setInstallHint("");
+      }
+      return;
+    }
+
+    setInstallHint(
+      "To install on Windows/Desktop, open this page in Chrome or Edge and click the Install icon in the address bar (or Menu → Cast, save, and share → Install page as app)."
+    );
+    goHome();
+    window.setTimeout(() => {
+      document.getElementById("android-app")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }, 0);
+  };
 
   // CATEGORY AND SEARCH
   const activeCategory = categories.find(
@@ -494,7 +557,7 @@ function App() {
         </a>
 
         <div className="navbar-actions">
-          {!isNativeApp && (
+          {showWebAppPromo && (
             <button
               type="button"
               className="navbar-app-button"
@@ -590,22 +653,36 @@ function App() {
                 ))}
               </div>
 
-              {!isNativeApp && (
+              {showWebAppPromo && (
                 <>
                   <div className="navigation-menu-divider" />
-                  <a
-                    href={APK_DOWNLOAD_URL}
-                    download={APK_FILE_NAME}
-                    className="navigation-app-download"
-                    onClick={closeMenu}
-                  >
-                    <span className="navigation-category-icon">📱</span>
-                    <span className="navigation-category-name">
-                      <strong>Download Android App</strong>
-                      <small>v1.0 • 16.0 MB APK</small>
-                    </span>
-                    <span className="navigation-category-arrow">↓</span>
-                  </a>
+                  <div className="navigation-app-links">
+                    <a
+                      href={APK_DOWNLOAD_URL}
+                      download={APK_FILE_NAME}
+                      className="navigation-app-download"
+                      onClick={closeMenu}
+                    >
+                      <span className="navigation-category-icon">📱</span>
+                      <span className="navigation-category-name">
+                        <strong>Download Android App</strong>
+                        <small>v1.0 • 16.0 MB APK</small>
+                      </span>
+                      <span className="navigation-category-arrow">↓</span>
+                    </a>
+                    <button
+                      type="button"
+                      className="navigation-app-download"
+                      onClick={handleInstallDesktopApp}
+                    >
+                      <span className="navigation-category-icon">💻</span>
+                      <span className="navigation-category-name">
+                        <strong>Install Desktop App</strong>
+                        <small>Windows / Mac (Chrome &amp; Edge)</small>
+                      </span>
+                      <span className="navigation-category-arrow">↗</span>
+                    </button>
+                  </div>
                 </>
               )}
             </nav>
@@ -669,11 +746,11 @@ function App() {
                   <span>✓ No registration required</span>
                 </div>
 
-                {!isNativeApp && (
+                {showWebAppPromo && (
                   <div className="hero-app-banner">
                     <div className="hero-app-info">
-                      <span className="hero-app-badge">📱 ANDROID APP</span>
-                      <p>Tools Hub is now available as an Android APK</p>
+                      <span className="hero-app-badge">📱 ANDROID &amp; 💻 DESKTOP</span>
+                      <p>Tools Hub is available as an Android APK &amp; Desktop App</p>
                     </div>
                     <div className="hero-app-actions">
                       <a
@@ -681,14 +758,21 @@ function App() {
                         download={APK_FILE_NAME}
                         className="hero-app-download"
                       >
-                        ⬇ Download APK
+                        📱 Android APK
                       </a>
+                      <button
+                        type="button"
+                        className="hero-app-download hero-win-download"
+                        onClick={handleInstallDesktopApp}
+                      >
+                        💻 Install Desktop App
+                      </button>
                       <button
                         type="button"
                         className="hero-app-guide-btn"
                         onClick={goToAppDownload}
                       >
-                        How to install
+                        Install guide
                       </button>
                     </div>
                   </div>
@@ -891,15 +975,15 @@ function App() {
               )}
             </section>
 
-            {/* ANDROID APP DOWNLOAD SECTION (WEB ONLY) */}
-            {showHome && !isNativeApp && (
+            {/* ANDROID & DESKTOP APP DOWNLOAD SECTION (WEB ONLY) */}
+            {showHome && showWebAppPromo && (
               <section className="app-download-section" id="android-app">
                 <div className="app-download-card">
-                  <span className="section-label">ANDROID APP AVAILABLE</span>
-                  <h2>Use Tools Hub directly on your Android phone.</h2>
+                  <span className="section-label">MOBILE &amp; DESKTOP APPS</span>
+                  <h2>Get Tools Hub on Android and Windows.</h2>
                   <p>
-                    Get all 44+ image, PDF, video, audio, APK, and developer tools
-                    in a fast, offline-friendly Android app with native file saving.
+                    Use all 44+ image, PDF, video, audio, APK, and developer tools
+                    directly as an app on your Android phone or Windows PC.
                   </p>
 
                   <div className="app-download-cta-row">
@@ -908,30 +992,50 @@ function App() {
                       download={APK_FILE_NAME}
                       className="app-download-primary"
                     >
-                      <span>⬇</span>
+                      <span>📱</span>
                       <span>Download Android APK</span>
                       <small>v1.0 • 16.0 MB</small>
                     </a>
+
+                    <button
+                      type="button"
+                      className="app-download-primary app-download-windows"
+                      onClick={handleInstallDesktopApp}
+                    >
+                      <span>💻</span>
+                      <span>Install Desktop App</span>
+                      <small>Windows / Mac</small>
+                    </button>
                   </div>
 
+                  {installHint && (
+                    <p className="app-install-hint">{installHint}</p>
+                  )}
+
                   <div className="app-download-meta">
-                    <span>✓ Signed Release APK</span>
-                    <span>✓ Android 7.0 &amp; above</span>
+                    <span>✓ Signed Android APK (7.0+)</span>
+                    <span>✓ Chrome &amp; Edge Desktop App (PWA)</span>
                     <span>✓ Local &amp; private processing</span>
                   </div>
 
                   <div className="app-install-steps">
                     <div>
-                      <strong>1. Download</strong>
-                      <span>Tap Download Android APK to save {APK_FILE_NAME}.</span>
+                      <strong>Android APK</strong>
+                      <span>
+                        Download {APK_FILE_NAME}, open it, and allow “Install unknown apps” if prompted.
+                      </span>
                     </div>
                     <div>
-                      <strong>2. Allow Install</strong>
-                      <span>Open the APK and allow “Install unknown apps” if prompted.</span>
+                      <strong>Windows / Desktop App</strong>
+                      <span>
+                        Click Install Desktop App (or the Install icon in Chrome/Edge) to add Tools Hub to your Desktop.
+                      </span>
                     </div>
                     <div>
-                      <strong>3. Start Using</strong>
-                      <span>Launch Tools Hub from your home screen anytime.</span>
+                      <strong>100% Private</strong>
+                      <span>
+                        Files stay on your device with fast local processing.
+                      </span>
                     </div>
                   </div>
                 </div>
