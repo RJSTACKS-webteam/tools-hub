@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import "./VideoCutter.css";
+import { getFFmpeg, fetchFile } from "../utils/ffmpeg";
 
 function formatSize(bytes) {
   if (!bytes) return "0 MB";
@@ -30,30 +31,12 @@ function parseTime(value) {
   return minutes * 60 + seconds;
 }
 
-function getSupportedMimeType() {
-  if (!window.MediaRecorder) return "";
-
-  const types = [
-    "video/webm;codecs=vp9,opus",
-    "video/webm;codecs=vp8,opus",
-    "video/webm",
-  ];
-
-  return types.find((type) =>
-    MediaRecorder.isTypeSupported(type)
-  ) || "";
-}
-
 function VideoCutter({ onBack }) {
   const fileInputRef = useRef(null);
   const videoRef = useRef(null);
   const inputUrlRef = useRef(null);
   const outputUrlRef = useRef(null);
-  const recorderRef = useRef(null);
-  const streamRef = useRef(null);
-  const chunksRef = useRef([]);
-  const endTimeRef = useRef(0);
-  const recordingRef = useRef(false);
+  const processingRef = useRef(false);
 
   const [file, setFile] = useState(null);
   const [videoUrl, setVideoUrl] = useState("");
@@ -71,16 +54,6 @@ function VideoCutter({ onBack }) {
 
   useEffect(() => {
     return () => {
-      recordingRef.current = false;
-
-      if (recorderRef.current?.state !== "inactive") {
-        recorderRef.current?.stop();
-      }
-
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop());
-      }
-
       if (inputUrlRef.current) {
         URL.revokeObjectURL(inputUrlRef.current);
       }
@@ -180,9 +153,7 @@ function VideoCutter({ onBack }) {
   };
 
   const startCutting = async () => {
-    const video = videoRef.current;
-
-    if (!file || !video || cutting) return;
+    if (!file || cutting || processingRef.current) return;
 
     const start = parseTime(startTime);
     const end = parseTime(endTime);
@@ -192,207 +163,137 @@ function VideoCutter({ onBack }) {
       !Number.isFinite(end) ||
       start < 0 ||
       end <= start ||
-      end > duration
+      end > Math.ceil(duration)
     ) {
       setError("Please enter valid start and end times in MM:SS format.");
       return;
     }
 
-    if (end - start < 0.5) {
+    const clampedEnd = Math.min(end, duration);
+    const clipDuration = clampedEnd - start;
+
+    if (clipDuration < 0.5) {
       setError("Please select a clip of at least 0.5 seconds.");
       return;
     }
 
-    if (
-      !window.MediaRecorder ||
-      typeof video.captureStream !== "function"
-    ) {
-      setError(
-        "Your browser does not support browser-based video cutting. Please use the latest Chrome or Edge."
-      );
-      return;
-    }
-
-    const mimeType = getSupportedMimeType();
-
-    if (!mimeType) {
-      setError("Your browser does not support WebM recording.");
-      return;
-    }
-
+    processingRef.current = true;
     setError("");
-    setMessage("Preparing video...");
-    setProgress(0);
+    setMessage("Loading browser video engine...");
+    setProgress(5);
     clearResult();
-
     setCutting(true);
-    recordingRef.current = false;
-    endTimeRef.current = end;
-    chunksRef.current = [];
+
+    let ffmpeg = null;
+    let inputName = "";
+    const outputName = `cut-output-${Date.now()}.mp4`;
 
     try {
-      video.pause();
+      videoRef.current?.pause();
 
-      if (video.readyState < 2) {
-        await new Promise((resolve, reject) => {
-          const onReady = () => {
-            cleanup();
-            resolve();
-          };
-
-          const onError = () => {
-            cleanup();
-            reject(new Error("Unable to load the video."));
-          };
-
-          const cleanup = () => {
-            video.removeEventListener("loadeddata", onReady);
-            video.removeEventListener("error", onError);
-          };
-
-          video.addEventListener("loadeddata", onReady, { once: true });
-          video.addEventListener("error", onError, { once: true });
-        });
-      }
-
-      video.currentTime = start;
-
-      await new Promise((resolve, reject) => {
-        const onSeeked = () => {
-          cleanup();
-          resolve();
-        };
-
-        const onError = () => {
-          cleanup();
-          reject(new Error("Unable to seek to the selected start time."));
-        };
-
-        const cleanup = () => {
-          video.removeEventListener("seeked", onSeeked);
-          video.removeEventListener("error", onError);
-        };
-
-        video.addEventListener("seeked", onSeeked, { once: true });
-        video.addEventListener("error", onError, { once: true });
+      ffmpeg = await getFFmpeg((percentage) => {
+        const mapped = Math.max(15, Math.min(95, Math.round(percentage * 0.8 + 15)));
+        setProgress(mapped);
+        setMessage("Trimming video...");
       });
 
-      const stream = video.captureStream();
-      streamRef.current = stream;
+      setProgress(10);
+      setMessage("Preparing video file...");
 
-      if (!stream.getVideoTracks().length) {
-        throw new Error("Unable to capture video from this file.");
+      const extension = file.name.match(/\.([a-z0-9]+)$/i)?.[1] || "mp4";
+      inputName = `input-cut-${Date.now()}.${extension}`;
+
+      const inputData = await fetchFile(file);
+      await ffmpeg.writeFile(inputName, inputData);
+
+      setProgress(15);
+      setMessage("Cutting selected clip...");
+
+      const args = [
+        "-ss",
+        start.toFixed(2),
+        "-i",
+        inputName,
+        "-t",
+        clipDuration.toFixed(2),
+        "-map",
+        "0:v:0",
+        "-map",
+        "0:a?",
+        "-sn",
+        "-dn",
+        "-vf",
+        "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-crf",
+        "22",
+        "-threads",
+        "1",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        "-movflags",
+        "+faststart",
+        "-pix_fmt",
+        "yuv420p",
+        outputName,
+      ];
+
+      const exitCode = await ffmpeg.exec(args);
+
+      if (exitCode !== 0) {
+        throw new Error(`Video cutting failed (exit code ${exitCode}).`);
       }
 
-      const recorder = new MediaRecorder(stream, {
-        mimeType,
-        videoBitsPerSecond: 5000000,
+      setProgress(95);
+      setMessage("Finalizing MP4 clip...");
+
+      const outputData = await ffmpeg.readFile(outputName);
+
+      if (!outputData || outputData.length === 0) {
+        throw new Error("The trimmed video file is empty.");
+      }
+
+      const blob = new Blob([outputData], {
+        type: "video/mp4",
       });
 
-      recorderRef.current = recorder;
+      const url = URL.createObjectURL(blob);
+      outputUrlRef.current = url;
 
-      recorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) {
-          chunksRef.current.push(event.data);
-        }
-      };
+      const originalName = file.name.replace(/\.[^/.]+$/, "");
 
-      recorder.onerror = () => {
-        recordingRef.current = false;
-        setError("An error occurred while recording the selected clip.");
-        setMessage("");
-        setCutting(false);
-      };
+      setResult({
+        url,
+        name: `${originalName}_cut.mp4`,
+        size: blob.size,
+        duration: clipDuration,
+      });
 
-      recorder.onstop = () => {
-        recordingRef.current = false;
-
-        if (streamRef.current) {
-          streamRef.current.getTracks().forEach((track) => track.stop());
-          streamRef.current = null;
-        }
-
-        const blob = new Blob(chunksRef.current, {
-          type: mimeType,
-        });
-
-        if (!blob.size) {
-          setError("No video data was recorded. Please try again.");
-          setMessage("");
-          setCutting(false);
-          return;
-        }
-
-        const url = URL.createObjectURL(blob);
-        outputUrlRef.current = url;
-
-        setResult({
-          url,
-          name: "cut-video.webm",
-          size: blob.size,
-          duration: end - start,
-        });
-
-        setProgress(100);
-        setMessage("Your video clip is ready!");
-        setCutting(false);
-      };
-
-      recorder.start(250);
-      recordingRef.current = true;
-
-      setMessage("Recording selected video section...");
-
-      await video.play();
-
-      const checkProgress = () => {
-        if (!recordingRef.current) return;
-
-        const current = video.currentTime;
-
-        const percentage = Math.min(
-          99,
-          Math.max(
-            0,
-            Math.round(
-              ((current - start) / (end - start)) * 100
-            )
-          )
-        );
-
-        setProgress(percentage);
-
-        if (current >= end || video.ended) {
-          recordingRef.current = false;
-          video.pause();
-
-          if (recorder.state !== "inactive") {
-            recorder.stop();
-          }
-
-          return;
-        }
-
-        requestAnimationFrame(checkProgress);
-      };
-
-      requestAnimationFrame(checkProgress);
+      setProgress(100);
+      setMessage("Your video clip is ready!");
     } catch (err) {
       console.error("Video cutter error:", err);
-
-      recordingRef.current = false;
-
-      if (recorderRef.current?.state !== "inactive") {
-        recorderRef.current.stop();
-      }
-
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-      }
-
       setError(err.message || "Unable to cut this video.");
       setMessage("");
+    } finally {
+      if (ffmpeg) {
+        try {
+          if (inputName) await ffmpeg.deleteFile(inputName);
+        } catch {
+          // Ignore cleanup errors.
+        }
+        try {
+          await ffmpeg.deleteFile(outputName);
+        } catch {
+          // Ignore cleanup errors.
+        }
+      }
+      processingRef.current = false;
       setCutting(false);
     }
   };
@@ -642,7 +543,7 @@ function VideoCutter({ onBack }) {
               className="cutter-start-button"
               onClick={downloadVideo}
             >
-              Download WebM Video
+              Download MP4 Video
             </button>
           </div>
         )}
@@ -657,8 +558,7 @@ function VideoCutter({ onBack }) {
         </div>
 
         <p className="cutter-disclaimer">
-          Output format: WebM. Cutting happens in real time,
-          so processing takes approximately as long as the selected clip.
+          Output format: MP4. Processed locally using FFmpeg.
         </p>
 
       </div>

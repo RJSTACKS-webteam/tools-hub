@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import JSZip from "jszip";
 
@@ -93,6 +93,14 @@ function OtherTools({ onBack }) {
     resetTool();
     setActiveTool(null);
   };
+
+  useEffect(() => {
+    if (!activeTool) return;
+    window.__toolsHubChildBack = goBack;
+    return () => {
+      window.__toolsHubChildBack = null;
+    };
+  }, [activeTool]);
 
   // =========================
   // QR GENERATOR

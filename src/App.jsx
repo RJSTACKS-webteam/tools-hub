@@ -1,5 +1,6 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import "./App.css";
 import mainLogo from "./assets/mainlogo.png";
 import browserIcon from "./assets/logo.jpg";
@@ -241,6 +242,10 @@ const imageEditorComponents = {
   metadata: ImageMetadata,
 };
 
+const APK_DOWNLOAD_URL = "/downloads/Tools-Hub.apk";
+const APK_FILE_NAME = "Tools-Hub-v1.0.apk";
+const isNativeApp = Capacitor.isNativePlatform();
+
 function App() {
   useEffect(() => {
     let favicon = document.querySelector('link[rel~="icon"]');
@@ -262,6 +267,7 @@ function App() {
   const [selectedEditorOption, setSelectedEditorOption] = useState(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showDirectory, setShowDirectory] = useState(false);
+  const categoryOriginRef = useRef("home");
 
   // CATEGORY AND SEARCH
   const activeCategory = categories.find(
@@ -339,6 +345,7 @@ function App() {
   };
 
   const navigateToCategory = (categoryId) => {
+    categoryOriginRef.current = showDirectory && !selectedCategory ? "directory" : "home";
     setSearch("");
     setSelectedCategory(categoryId);
     setSelectedTool(null);
@@ -379,6 +386,16 @@ function App() {
     }, 0);
   };
 
+  const goToAppDownload = () => {
+    goHome();
+    window.setTimeout(() => {
+      document.getElementById("android-app")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }, 0);
+  };
+
   const handleSearchChange = (event) => {
     setSearch(event.target.value);
     setSelectedCategory(null);
@@ -387,6 +404,51 @@ function App() {
     setShowDirectory(false);
     closeMenu();
   };
+
+  useEffect(() => {
+    window.__toolsHubHandleBack = () => {
+      if (isMenuOpen) {
+        closeMenu();
+        return true;
+      }
+
+      if (typeof window.__toolsHubChildBack === "function") {
+        window.__toolsHubChildBack();
+        scrollToTop();
+        return true;
+      }
+
+      if (selectedEditorOption) {
+        goBackToEditor();
+        return true;
+      }
+
+      if (selectedTool) {
+        resetTool();
+        return true;
+      }
+
+      if (selectedCategory) {
+        if (categoryOriginRef.current === "directory") {
+          goToAllTools();
+        } else {
+          goHome();
+        }
+        return true;
+      }
+
+      if (showDirectory || search.trim()) {
+        goHome();
+        return true;
+      }
+
+      return false;
+    };
+
+    return () => {
+      delete window.__toolsHubHandleBack;
+    };
+  }, [isMenuOpen, selectedEditorOption, selectedTool, selectedCategory, showDirectory, search]);
 
   // Special category pages use their existing components.
   const SpecialCategoryComponent =
@@ -432,6 +494,17 @@ function App() {
         </a>
 
         <div className="navbar-actions">
+          {!isNativeApp && (
+            <button
+              type="button"
+              className="navbar-app-button"
+              onClick={goToAppDownload}
+            >
+              <span aria-hidden="true">📱</span>
+              <span>Get App</span>
+            </button>
+          )}
+
           <button
             type="button"
             className={`hamburger-button ${isMenuOpen ? "is-open" : ""}`}
@@ -516,6 +589,25 @@ function App() {
                   </button>
                 ))}
               </div>
+
+              {!isNativeApp && (
+                <>
+                  <div className="navigation-menu-divider" />
+                  <a
+                    href={APK_DOWNLOAD_URL}
+                    download={APK_FILE_NAME}
+                    className="navigation-app-download"
+                    onClick={closeMenu}
+                  >
+                    <span className="navigation-category-icon">📱</span>
+                    <span className="navigation-category-name">
+                      <strong>Download Android App</strong>
+                      <small>v1.0 • 16.0 MB APK</small>
+                    </span>
+                    <span className="navigation-category-arrow">↓</span>
+                  </a>
+                </>
+              )}
             </nav>
           </>
         )}
@@ -576,6 +668,31 @@ function App() {
                   <span>✓ Easy to use</span>
                   <span>✓ No registration required</span>
                 </div>
+
+                {!isNativeApp && (
+                  <div className="hero-app-banner">
+                    <div className="hero-app-info">
+                      <span className="hero-app-badge">📱 ANDROID APP</span>
+                      <p>Tools Hub is now available as an Android APK</p>
+                    </div>
+                    <div className="hero-app-actions">
+                      <a
+                        href={APK_DOWNLOAD_URL}
+                        download={APK_FILE_NAME}
+                        className="hero-app-download"
+                      >
+                        ⬇ Download APK
+                      </a>
+                      <button
+                        type="button"
+                        className="hero-app-guide-btn"
+                        onClick={goToAppDownload}
+                      >
+                        How to install
+                      </button>
+                    </div>
+                  </div>
+                )}
               </section>
             )}
 
@@ -773,6 +890,53 @@ function App() {
                 </div>
               )}
             </section>
+
+            {/* ANDROID APP DOWNLOAD SECTION (WEB ONLY) */}
+            {showHome && !isNativeApp && (
+              <section className="app-download-section" id="android-app">
+                <div className="app-download-card">
+                  <span className="section-label">ANDROID APP AVAILABLE</span>
+                  <h2>Use Tools Hub directly on your Android phone.</h2>
+                  <p>
+                    Get all 44+ image, PDF, video, audio, APK, and developer tools
+                    in a fast, offline-friendly Android app with native file saving.
+                  </p>
+
+                  <div className="app-download-cta-row">
+                    <a
+                      href={APK_DOWNLOAD_URL}
+                      download={APK_FILE_NAME}
+                      className="app-download-primary"
+                    >
+                      <span>⬇</span>
+                      <span>Download Android APK</span>
+                      <small>v1.0 • 16.0 MB</small>
+                    </a>
+                  </div>
+
+                  <div className="app-download-meta">
+                    <span>✓ Signed Release APK</span>
+                    <span>✓ Android 7.0 &amp; above</span>
+                    <span>✓ Local &amp; private processing</span>
+                  </div>
+
+                  <div className="app-install-steps">
+                    <div>
+                      <strong>1. Download</strong>
+                      <span>Tap Download Android APK to save {APK_FILE_NAME}.</span>
+                    </div>
+                    <div>
+                      <strong>2. Allow Install</strong>
+                      <span>Open the APK and allow “Install unknown apps” if prompted.</span>
+                    </div>
+                    <div>
+                      <strong>3. Start Using</strong>
+                      <span>Launch Tools Hub from your home screen anytime.</span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
 
             {/* ABOUT SECTION */}
             {showHome && (

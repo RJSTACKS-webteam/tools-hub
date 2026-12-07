@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { parseApkMeta } from "apk-meta-parser";
 import JSZip from "jszip";
 
@@ -98,6 +98,14 @@ function APKTools({ onBack }) {
     resetTool();
     setActiveTool(null);
   };
+
+  useEffect(() => {
+    if (!activeTool) return;
+    window.__toolsHubChildBack = goBack;
+    return () => {
+      window.__toolsHubChildBack = null;
+    };
+  }, [activeTool]);
 
   // ==================================
   // LOAD AND ANALYZE APK

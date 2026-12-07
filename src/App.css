@@ -3661,3 +3661,297 @@ a { color: inherit; text-decoration: none; }
     height: 104px;
   }
 }
+
+/* =========================================
+   ANDROID APP DOWNLOAD PROMOTION (WEB)
+   ========================================= */
+
+.navbar-actions {
+  gap: 10px;
+}
+
+.navbar-app-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 9px 15px;
+  border: 1px solid #d5dcff;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f3f5ff, #eef2ff);
+  color: #4053d4;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(82, 103, 232, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.navbar-app-button:hover {
+  transform: translateY(-1px);
+  border-color: #aebaff;
+  box-shadow: 0 8px 18px rgba(82, 103, 232, 0.14);
+}
+
+.hero-app-banner {
+  max-width: 720px;
+  margin: 26px auto 0;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border: 1px solid #dce2ff;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 12px 28px rgba(52, 71, 145, 0.08);
+  text-align: left;
+}
+
+.hero-app-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hero-app-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #eef1ff;
+  color: #4053d4;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.hero-app-info p {
+  margin: 0;
+  color: #263653;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hero-app-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.hero-app-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #5267e8, #7358e8);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 7px 16px rgba(82, 103, 232, 0.22);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hero-app-download:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(82, 103, 232, 0.28);
+}
+
+.hero-app-guide-btn {
+  padding: 10px 13px;
+  border: 1px solid #e1e6f4;
+  border-radius: 11px;
+  background: #f8faff;
+  color: #465775;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.hero-app-guide-btn:hover {
+  background: #eef2ff;
+  border-color: #c8d2ff;
+}
+
+.navigation-app-download {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border: 1px solid #dce2ff;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f5f7ff, #f9f6ff);
+  color: #243451;
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.navigation-app-download:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 7px 16px rgba(82, 103, 232, 0.1);
+}
+
+.navigation-app-download .navigation-category-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.navigation-app-download strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #263653;
+}
+
+.navigation-app-download small {
+  font-size: 11px;
+  color: #6b7a94;
+}
+
+.app-download-section {
+  padding: 20px 20px 72px;
+}
+
+.app-download-card {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 44px 28px;
+  border: 1px solid #dfe5ff;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #ffffff, #f6f8ff);
+  box-shadow: 0 16px 40px rgba(45, 62, 130, 0.08);
+  text-align: center;
+}
+
+.app-download-card h2 {
+  margin-top: 12px;
+  color: #17233b;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.app-download-card > p {
+  max-width: 640px;
+  margin: 12px auto 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.app-download-cta-row {
+  margin-top: 26px;
+  display: flex;
+  justify-content: center;
+}
+
+.app-download-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 26px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #5267e8, #7358e8);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 12px 26px rgba(82, 103, 232, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.app-download-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px rgba(82, 103, 232, 0.32);
+}
+
+.app-download-primary small {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.app-download-meta {
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  color: #5b6b86;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.app-install-steps {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  text-align: left;
+}
+
+.app-install-steps > div {
+  padding: 16px;
+  border: 1px solid #e6ebfa;
+  border-radius: 14px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.app-install-steps strong {
+  color: #243451;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.app-install-steps span {
+  color: #6b7a94;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+  .hero-app-banner {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .hero-app-info {
+    justify-content: center;
+  }
+
+  .hero-app-actions {
+    margin-left: 0;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .app-install-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .navbar-app-button {
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+
+  .app-download-card {
+    padding: 30px 18px;
+  }
+}

@@ -590,6 +590,14 @@ function DeveloperTools({ onBack }) {
     setActiveTool(null);
   };
 
+  useEffect(() => {
+    if (!activeTool) return;
+    window.__toolsHubChildBack = goBack;
+    return () => {
+      window.__toolsHubChildBack = null;
+    };
+  }, [activeTool]);
+
   /* =================================
      PROCESS TOOLS
   ================================= */
